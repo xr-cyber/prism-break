@@ -172,13 +172,16 @@
     let chapterIdx = 0;
     let score = 0;
     let lives = 3;
-    let state = "title"; // title | playing | stageClear | gameOver | allClear
+    let state = "title";
     let bgImg = new Image();
     let bgLoaded = false;
 
-    const paddle = { width: 132, height: 16, x: (W - 132) / 2, y: H - 42, speed: 9 };
+    const BASE_PADDLE_W = 132;
+    const paddle = { width: BASE_PADDLE_W, height: 16, x: (W - BASE_PADDLE_W) / 2, y: H - 42, speed: 9 };
+    let wideTimer = 0;
     const ball = { x: W / 2, y: paddle.y - 12, r: 9, vx: 0, vy: 0, launched: false };
     let bricks = [];
+    let items = [];
     let keys = { left: false, right: false };
     let activeTouchId = null;
 
@@ -232,7 +235,10 @@
 
     function setupChapter(idx, showOverlay = false) {
       chapterIdx = (idx + CHAPTERS.length) % CHAPTERS.length;
+      paddle.width = BASE_PADDLE_W;
+      wideTimer = 0;
       paddle.x = (W - paddle.width) / 2;
+      items = [];
       buildBricks(chapterIdx);
       resetBall();
       loadChapterImage(chapterIdx);
@@ -267,7 +273,27 @@
       }
     }
 
-    // マウス操作
+    function spawnItem(x, y) {
+      if (Math.random() > 0.24) return;
+      const roll = Math.random();
+      const type = roll < 0.45 ? "wide" : roll < 0.8 ? "score" : "life";
+      items.push({ x, y, vy: 2.6, r: 13, type });
+    }
+
+    function applyItem(type) {
+      if (type === "wide") {
+        paddle.width = 196;
+        wideTimer = 600;
+        paddle.x = Math.max(0, Math.min(W - paddle.width, paddle.x));
+      } else if (type === "score") {
+        score += 300;
+        updateHud();
+      } else if (type === "life") {
+        lives = Math.min(5, lives + 1);
+        updateHud();
+      }
+    }
+
     canvas.addEventListener("mousemove", (e) => {
       if (state !== "playing") return;
       movePaddleTo(clientXToCanvasX(e.clientX));
@@ -276,7 +302,6 @@
       if (state === "playing") launchBall();
     });
 
-    // スマホ・タブレットのタッチ/フリック操作
     canvas.addEventListener("touchstart", (e) => {
       e.preventDefault();
       if (!e.changedTouches.length) return;
@@ -304,7 +329,6 @@
       }
     }, { passive: false });
 
-    // キーボード操作
     window.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
       if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
@@ -318,7 +342,6 @@
       if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
     });
 
-    // UIボタン
     startBtn.addEventListener("click", () => {
       if (state === "gameOver") {
         score = 0;
@@ -365,8 +388,35 @@
     function update() {
       if (state !== "playing") return;
 
+      if (wideTimer > 0) {
+        wideTimer--;
+        if (wideTimer === 0) {
+          paddle.width = BASE_PADDLE_W;
+          paddle.x = Math.max(0, Math.min(W - paddle.width, paddle.x));
+        }
+      }
+
       if (keys.left) paddle.x = Math.max(0, paddle.x - paddle.speed);
       if (keys.right) paddle.x = Math.min(W - paddle.width, paddle.x + paddle.speed);
+
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.y += it.vy;
+        const hitPaddle =
+          it.y + it.r >= paddle.y &&
+          it.y - it.r <= paddle.y + paddle.height &&
+          it.x + it.r >= paddle.x &&
+          it.x - it.r <= paddle.x + paddle.width;
+        if (hitPaddle) {
+          applyItem(it.type);
+          items.splice(i, 1);
+          continue;
+        }
+        if (it.y - it.r > H) {
+          items.splice(i, 1);
+        }
+      }
+
       if (!ball.launched) {
         ball.x = paddle.x + paddle.width / 2;
         ball.y = paddle.y - ball.r - 2;
@@ -380,7 +430,6 @@
       if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx *= -1; }
       if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy *= -1; }
 
-      // パドル反射
       if (
         ball.vy > 0 &&
         ball.y + ball.r >= paddle.y &&
@@ -397,7 +446,6 @@
         ball.y = paddle.y - ball.r - 1;
       }
 
-      // 落下
       if (ball.y - ball.r > H) {
         lives -= 1;
         updateHud();
@@ -415,11 +463,8 @@
         return;
       }
 
-      // ブロック衝突
-      let aliveCount = 0;
       for (const b of bricks) {
         if (!b.alive) continue;
-        aliveCount++;
         if (
           ball.x + ball.r > b.x &&
           ball.x - ball.r < b.x + b.w &&
@@ -429,13 +474,14 @@
           b.alive = false;
           score += 100;
           updateHud();
+          spawnItem(b.x + b.w / 2, b.y + b.h / 2);
           ball.vy *= -1;
-          aliveCount--;
           break;
         }
       }
 
-      if (aliveCount === 0) {
+      const remainingBricks = bricks.filter(b => b.alive).length;
+      if (remainingBricks === 0) {
         showStageResult(chapterIdx === CHAPTERS.length - 1);
       }
     }
@@ -443,7 +489,6 @@
     function draw() {
       ctx.clearRect(0, 0, W, H);
 
-      // 背景イラスト（クリア率に応じて少し明るく解放）
       const total = bricks.length || 1;
       const alive = bricks.filter(b => b.alive).length;
       const revealRatio = 1 - alive / total;
@@ -458,7 +503,6 @@
         ctx.restore();
       }
 
-      // ブロック描画
       for (const b of bricks) {
         if (!b.alive) continue;
         ctx.fillStyle = `hsla(${b.hue}, 82%, 60%, 0.88)`;
@@ -467,7 +511,18 @@
         ctx.fill();
       }
 
-      // パドル描画
+      for (const it of items) {
+        ctx.fillStyle = it.type === "wide" ? "#5ce1e6" : it.type === "life" ? "#ff6b9d" : "#ffd166";
+        ctx.beginPath();
+        ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0b0d17";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(it.type === "wide" ? "W" : it.type === "life" ? "♥" : "+", it.x, it.y + 0.5);
+      }
+
       const grad = ctx.createLinearGradient(paddle.x, 0, paddle.x + paddle.width, 0);
       grad.addColorStop(0, "#7be0ff");
       grad.addColorStop(0.5, "#ffffff");
@@ -477,7 +532,6 @@
       ctx.roundRect(paddle.x, paddle.y, paddle.width, paddle.height, 8);
       ctx.fill();
 
-      // ボール描画
       ctx.fillStyle = "#fff59d";
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
