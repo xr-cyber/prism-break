@@ -1,554 +1,397 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PRISM BREAK — 全5章 魔法少女ブロック崩し</title>
-  <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: #0b0d17;
-      color: #f4f6ff;
-      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", system-ui, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      touch-action: none;
-    }
-    .wrap {
-      width: 100%;
-      max-width: 960px;
-      padding: 8px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-    .hud {
-      width: 100%;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: rgba(20, 24, 42, 0.9);
-      border: 1px solid rgba(155, 178, 255, 0.25);
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 13px;
-    }
-    .hud-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .btn {
-      background: linear-gradient(135deg, #6b7cff, #b46cff);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn.secondary {
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-    .stage-box {
-      position: relative;
-      width: 100%;
-      max-width: 860px;
-      aspect-ratio: 4 / 3;
-      background: #111526;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 2px solid rgba(162, 185, 255, 0.35);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
-    }
-    canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      touch-action: none;
-    }
-    .overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(9, 12, 24, 0.82);
-      backdrop-filter: blur(4px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 20px;
-      gap: 14px;
-      z-index: 10;
-    }
-    .overlay.hidden { display: none; }
-    .overlay h1 { margin: 0; font-size: clamp(22px, 4vw, 36px); letter-spacing: 0.08em; }
-    .overlay p { margin: 0; max-width: 520px; line-height: 1.6; font-size: 14px; color: #d8def5; }
-    .preview-img {
-      max-width: min(340px, 75%);
-      max-height: 220px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.25);
-      object-fit: contain;
-      background: #070912;
-    }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-    .hint { font-size: 12px; color: #a7b2d9; text-align: center; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PRISM BREAK — 全5章 魔法少女ブロック崩し</title>
+<style>
+:root{color-scheme:dark;--ink:#f5f7ff;--muted:#aab4d1;--line:#343d61;--panel:#171d31}
+*{box-sizing:border-box} html,body{margin:0;min-height:100%;background:#090d19;color:var(--ink);font-family:system-ui,"Meiryo",sans-serif}
+body{min-height:100dvh;display:grid;place-items:center;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 0,#242448,#090d19 70%)}
+.wrap{width:min(100%,880px);display:flex;flex-direction:column;gap:7px;align-items:stretch}
+header,.hud,.controls,.powers{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;padding:0 3px} .brand{font-weight:900;letter-spacing:.16em;font-size:clamp(17px,3vw,25px);color:#e4deff}.version{font-size:10px;color:#aab4d1;letter-spacing:.1em}
+.hud{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;justify-content:space-between;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;gap:2px;white-space:nowrap}.stat span:first-child{font-size:10px;letter-spacing:.09em;color:var(--muted)} .stat strong{font-size:16px}
+#lifeLabel{color:#ff8eb1} #progressBar{width:100%;height:4px;border-radius:5px;background:#333c5a;overflow:hidden} #progressFill{height:100%;background:linear-gradient(90deg,#62d8ff,#b68cff);width:0}
+.controls{justify-content:space-between} .nav,.settings{display:flex;gap:5px;align-items:center}
+button,a.btn{border:1px solid #4c567b;background:#222a43;color:#fff;border-radius:8px;padding:8px 12px;min-height:36px;font:700 12px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}button:focus-visible,a:focus-visible{outline:2px solid #88e4ff;outline-offset:2px}
+.primary{background:linear-gradient(120deg,#6f74f8,#a55bd1);border:0;padding:10px 20px;min-height:42px;font-size:14px}
+.stage-box{position:relative;align-self:center;width:100%;overflow:hidden;border:1px solid #6874a0;border-radius:12px;background:#0c1020;box-shadow:0 10px 35px #0008;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.overlay{position:absolute;inset:0;background:#090e20e8;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:9px;text-align:center;padding:14px;overflow:auto;touch-action:pan-y}
+.overlay[hidden]{display:none}.overlay h1{font-size:clamp(19px,4vw,32px);margin:0;line-height:1.2}.overlay p{font-size:clamp(11px,2.5vw,14px);line-height:1.5;max-width:520px;margin:0;color:#d1d9ef;white-space:pre-line}
+.preview{max-width:75%;max-height:36%;object-fit:contain;border-radius:8px}.preview[hidden],a[hidden],button[hidden]{display:none}
+.actions{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.powers{min-height:34px;gap:5px;justify-content:center;font-size:12px;color:var(--muted)}
+.power{border:1px solid currentColor;border-radius:6px;padding:3px 7px;font-weight:bold;font-variant-numeric:tabular-nums}
+.hint{text-align:center;color:var(--muted);font-size:11px;line-height:1.45;margin:0}.legend{font-size:10px;text-align:center;color:#aeb9d8;line-height:1.6;margin:0}
+#status{font-size:11px;color:#ffd68a;text-align:center;min-height:0;margin:0}
+@media (max-width:560px){body{place-items:center}.wrap{gap:5px}.hud{padding:6px 8px;gap:5px}.stat strong{font-size:14px}.stat span:first-child{font-size:9px}.controls button{min-height:38px;padding:6px 9px}.legend{font-size:10px}.hint{font-size:10px}.overlay{padding:10px;gap:8px}}
+@media (max-height:550px) and (orientation:landscape){.wrap{gap:3px}.legend,.hint{display:none}.hud{padding:4px 8px}.controls button{min-height:29px;padding:4px 8px}.powers{min-height:22px}.version{display:none}}
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="hud">
-      <div class="hud-group">
-        <strong id="chapterLabel">第1章 / 全5章</strong>
-        <span id="scoreLabel">SCORE: 0</span>
-        <span id="livesLabel">LIFE: ♥♥♥</span>
-      </div>
-      <div class="hud-group">
-        <button class="btn secondary" id="prevChapterBtn" type="button">◀ 前章</button>
-        <button class="btn secondary" id="nextChapterBtn" type="button">次章 ▶</button>
-        <button class="btn secondary" id="restartBtn" type="button">リセット</button>
-      </div>
-    </div>
-
-    <div class="stage-box">
-      <canvas id="gameCanvas" width="800" height="600"></canvas>
-
-      <div class="overlay" id="overlay">
-        <h1 id="overlayTitle">PRISM BREAK</h1>
-        <p id="overlayText">
-          全5章の魔法少女ブロック崩しゲーム。<br />
-          PC：マウス / ←→キー（Spaceで発射）<br />
-          スマホ：画面を左右にフリック・ドラッグ（タップで発射）
-        </p>
-        <img id="overlayImage" class="preview-img" src="" alt="" style="display:none;" />
-        <div class="actions">
-          <button class="btn" id="startBtn" type="button">スタート</button>
-          <a class="btn secondary" id="downloadBtn" download="" style="display:none; text-decoration:none;">画像を保存</a>
-        </div>
-      </div>
-    </div>
-
-    <div class="hint">※ ブロックを壊すと背景イラストが少しずつ解放されます。スマホはドラッグ/フリックで台を操作できます。</div>
-  </div>
-
-  <script>
-    const CHAPTERS = [
-      { title: "第1章：黎明のプリズム", image: "./ComfyUI_00021_.jpeg", rows: 4, cols: 8, speed: 5.2 },
-      { title: "第2章：聖域のルミナス", image: "./ComfyUI_00008_.jpeg", rows: 5, cols: 8, speed: 5.8 },
-      { title: "第3章：星屑のミラージュ", image: "./ComfyUI_00006_.jpeg", rows: 5, cols: 9, speed: 6.3 },
-      { title: "第4章：蒼穹のヴァルキリー", image: "./ComfyUI_00005_.jpeg", rows: 6, cols: 9, speed: 6.8 },
-      { title: "第5章：終焉のプリズムブレイク", image: "./ComfyUI_00004_.jpeg", rows: 6, cols: 10, speed: 7.4 }
-    ];
-
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
-
-    const chapterLabel = document.getElementById("chapterLabel");
-    const scoreLabel = document.getElementById("scoreLabel");
-    const livesLabel = document.getElementById("livesLabel");
-    const overlay = document.getElementById("overlay");
-    const overlayTitle = document.getElementById("overlayTitle");
-    const overlayText = document.getElementById("overlayText");
-    const overlayImage = document.getElementById("overlayImage");
-    const startBtn = document.getElementById("startBtn");
-    const downloadBtn = document.getElementById("downloadBtn");
-    const prevChapterBtn = document.getElementById("prevChapterBtn");
-    const nextChapterBtn = document.getElementById("nextChapterBtn");
-    const restartBtn = document.getElementById("restartBtn");
-
-    const W = canvas.width;
-    const H = canvas.height;
-
-    let chapterIdx = 0;
-    let score = 0;
-    let lives = 3;
-    let state = "title";
-    let bgImg = new Image();
-    let bgLoaded = false;
-
-    const BASE_PADDLE_W = 132;
-    const paddle = { width: BASE_PADDLE_W, height: 16, x: (W - BASE_PADDLE_W) / 2, y: H - 42, speed: 9 };
-    let wideTimer = 0;
-    const ball = { x: W / 2, y: paddle.y - 12, r: 9, vx: 0, vy: 0, launched: false };
-    let bricks = [];
-    let items = [];
-    let keys = { left: false, right: false };
-    let activeTouchId = null;
-
-    function loadChapterImage(idx) {
-      bgLoaded = false;
-      bgImg = new Image();
-      bgImg.onload = () => { bgLoaded = true; };
-      bgImg.onerror = () => { bgLoaded = false; };
-      bgImg.src = CHAPTERS[idx].image;
-    }
-
-    function buildBricks(idx) {
-      const cfg = CHAPTERS[idx];
-      const pad = 8;
-      const offsetTop = 64;
-      const offsetLeft = 36;
-      const usableW = W - offsetLeft * 2;
-      const bw = (usableW - pad * (cfg.cols - 1)) / cfg.cols;
-      const bh = 24;
-      bricks = [];
-      for (let r = 0; r < cfg.rows; r++) {
-        for (let c = 0; c < cfg.cols; c++) {
-          bricks.push({
-            x: offsetLeft + c * (bw + pad),
-            y: offsetTop + r * (bh + pad),
-            w: bw,
-            h: bh,
-            alive: true,
-            hue: (r * 42 + c * 14) % 360
-          });
-        }
-      }
-    }
-
-    function resetBall() {
-      ball.launched = false;
-      ball.x = paddle.x + paddle.width / 2;
-      ball.y = paddle.y - ball.r - 2;
-      ball.vx = 0;
-      ball.vy = 0;
-    }
-
-    function launchBall() {
-      if (ball.launched || state !== "playing") return;
-      const spd = CHAPTERS[chapterIdx].speed;
-      const angle = (-Math.PI / 2) + (Math.random() * 0.5 - 0.25);
-      ball.vx = Math.cos(angle) * spd;
-      ball.vy = Math.sin(angle) * spd;
-      ball.launched = true;
-    }
-
-    function setupChapter(idx, showOverlay = false) {
-      chapterIdx = (idx + CHAPTERS.length) % CHAPTERS.length;
-      paddle.width = BASE_PADDLE_W;
-      wideTimer = 0;
-      paddle.x = (W - paddle.width) / 2;
-      items = [];
-      buildBricks(chapterIdx);
-      resetBall();
-      loadChapterImage(chapterIdx);
-      updateHud();
-
-      if (showOverlay) {
-        state = "title";
-        overlayTitle.textContent = CHAPTERS[chapterIdx].title;
-        overlayText.textContent = "準備ができたらスタートを押してください。";
-        overlayImage.style.display = "none";
-        downloadBtn.style.display = "none";
-        startBtn.textContent = "スタート";
-        overlay.classList.remove("hidden");
-      }
-    }
-
-    function updateHud() {
-      chapterLabel.textContent = `第${chapterIdx + 1}章 / 全${CHAPTERS.length}章`;
-      scoreLabel.textContent = `SCORE: ${score}`;
-      livesLabel.textContent = `LIFE: ${"♥".repeat(Math.max(0, lives))}`;
-    }
-
-    function clientXToCanvasX(clientX) {
-      const rect = canvas.getBoundingClientRect();
-      return ((clientX - rect.left) / rect.width) * W;
-    }
-
-    function movePaddleTo(canvasX) {
-      paddle.x = Math.max(0, Math.min(W - paddle.width, canvasX - paddle.width / 2));
-      if (!ball.launched) {
-        ball.x = paddle.x + paddle.width / 2;
-      }
-    }
-
-    function spawnItem(x, y) {
-      if (Math.random() > 0.24) return;
-      const roll = Math.random();
-      const type = roll < 0.45 ? "wide" : roll < 0.8 ? "score" : "life";
-      items.push({ x, y, vy: 2.6, r: 13, type });
-    }
-
-    function applyItem(type) {
-      if (type === "wide") {
-        paddle.width = 196;
-        wideTimer = 600;
-        paddle.x = Math.max(0, Math.min(W - paddle.width, paddle.x));
-      } else if (type === "score") {
-        score += 300;
-        updateHud();
-      } else if (type === "life") {
-        lives = Math.min(5, lives + 1);
-        updateHud();
-      }
-    }
-
-    canvas.addEventListener("mousemove", (e) => {
-      if (state !== "playing") return;
-      movePaddleTo(clientXToCanvasX(e.clientX));
-    });
-    canvas.addEventListener("mousedown", () => {
-      if (state === "playing") launchBall();
-    });
-
-    canvas.addEventListener("touchstart", (e) => {
-      e.preventDefault();
-      if (!e.changedTouches.length) return;
-      const t = e.changedTouches[0];
-      activeTouchId = t.identifier;
-      if (state === "playing") {
-        movePaddleTo(clientXToCanvasX(t.clientX));
-        launchBall();
-      }
-    }, { passive: false });
-
-    canvas.addEventListener("touchmove", (e) => {
-      e.preventDefault();
-      for (const t of e.changedTouches) {
-        if (t.identifier === activeTouchId && state === "playing") {
-          movePaddleTo(clientXToCanvasX(t.clientX));
-          break;
-        }
-      }
-    }, { passive: false });
-
-    canvas.addEventListener("touchend", (e) => {
-      for (const t of e.changedTouches) {
-        if (t.identifier === activeTouchId) activeTouchId = null;
-      }
-    }, { passive: false });
-
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
-      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
-      if (e.code === "Space" && state === "playing") {
-        e.preventDefault();
-        launchBall();
-      }
-    });
-    window.addEventListener("keyup", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
-      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
-    });
-
-    startBtn.addEventListener("click", () => {
-      if (state === "gameOver") {
-        score = 0;
-        lives = 3;
-        setupChapter(0, false);
-      } else if (state === "stageClear" || state === "allClear") {
-        if (chapterIdx + 1 < CHAPTERS.length) {
-          setupChapter(chapterIdx + 1, false);
-        } else {
-          score = 0;
-          lives = 3;
-          setupChapter(0, false);
-        }
-      }
-      state = "playing";
-      overlay.classList.add("hidden");
-      launchBall();
-    });
-
-    prevChapterBtn.addEventListener("click", () => setupChapter(chapterIdx - 1, true));
-    nextChapterBtn.addEventListener("click", () => setupChapter(chapterIdx + 1, true));
-    restartBtn.addEventListener("click", () => {
-      score = 0;
-      lives = 3;
-      setupChapter(0, true);
-    });
-
-    function showStageResult(isAllClear) {
-      state = isAllClear ? "allClear" : "stageClear";
-      const ch = CHAPTERS[chapterIdx];
-      overlayTitle.textContent = isAllClear ? "ALL CHAPTERS CLEAR!" : `${ch.title} CLEAR!`;
-      overlayText.textContent = isAllClear
-        ? "全5章クリアおめでとうございます！下のボタンからイラストを保存できます。"
-        : "ステージクリア！次の章へ進むか、イラストを保存できます。";
-      overlayImage.src = ch.image;
-      overlayImage.style.display = "block";
-      downloadBtn.href = ch.image;
-      downloadBtn.download = `prism_break_ch${chapterIdx + 1}.jpeg`;
-      downloadBtn.style.display = "inline-block";
-      startBtn.textContent = isAllClear ? "最初から遊ぶ" : "次の章へ";
-      overlay.classList.remove("hidden");
-    }
-
-    function update() {
-      if (state !== "playing") return;
-
-      if (wideTimer > 0) {
-        wideTimer--;
-        if (wideTimer === 0) {
-          paddle.width = BASE_PADDLE_W;
-          paddle.x = Math.max(0, Math.min(W - paddle.width, paddle.x));
-        }
-      }
-
-      if (keys.left) paddle.x = Math.max(0, paddle.x - paddle.speed);
-      if (keys.right) paddle.x = Math.min(W - paddle.width, paddle.x + paddle.speed);
-
-      for (let i = items.length - 1; i >= 0; i--) {
-        const it = items[i];
-        it.y += it.vy;
-        const hitPaddle =
-          it.y + it.r >= paddle.y &&
-          it.y - it.r <= paddle.y + paddle.height &&
-          it.x + it.r >= paddle.x &&
-          it.x - it.r <= paddle.x + paddle.width;
-        if (hitPaddle) {
-          applyItem(it.type);
-          items.splice(i, 1);
-          continue;
-        }
-        if (it.y - it.r > H) {
-          items.splice(i, 1);
-        }
-      }
-
-      if (!ball.launched) {
-        ball.x = paddle.x + paddle.width / 2;
-        ball.y = paddle.y - ball.r - 2;
-        return;
-      }
-
-      ball.x += ball.vx;
-      ball.y += ball.vy;
-
-      if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx *= -1; }
-      if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx *= -1; }
-      if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy *= -1; }
-
-      if (
-        ball.vy > 0 &&
-        ball.y + ball.r >= paddle.y &&
-        ball.y - ball.r <= paddle.y + paddle.height &&
-        ball.x >= paddle.x - ball.r &&
-        ball.x <= paddle.x + paddle.width + ball.r
-      ) {
-        const hit = (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
-        const clamped = Math.max(-0.9, Math.min(0.9, hit));
-        const spd = CHAPTERS[chapterIdx].speed;
-        const bounceAngle = clamped * (Math.PI / 3);
-        ball.vx = Math.sin(bounceAngle) * spd;
-        ball.vy = -Math.cos(bounceAngle) * spd;
-        ball.y = paddle.y - ball.r - 1;
-      }
-
-      if (ball.y - ball.r > H) {
-        lives -= 1;
-        updateHud();
-        if (lives <= 0) {
-          state = "gameOver";
-          overlayTitle.textContent = "GAME OVER";
-          overlayText.textContent = `スコア: ${score} — もう一度挑戦しますか？`;
-          overlayImage.style.display = "none";
-          downloadBtn.style.display = "none";
-          startBtn.textContent = "リトライ";
-          overlay.classList.remove("hidden");
-        } else {
-          resetBall();
-        }
-        return;
-      }
-
-      for (const b of bricks) {
-        if (!b.alive) continue;
-        if (
-          ball.x + ball.r > b.x &&
-          ball.x - ball.r < b.x + b.w &&
-          ball.y + ball.r > b.y &&
-          ball.y - ball.r < b.y + b.h
-        ) {
-          b.alive = false;
-          score += 100;
-          updateHud();
-          spawnItem(b.x + b.w / 2, b.y + b.h / 2);
-          ball.vy *= -1;
-          break;
-        }
-      }
-
-      const remainingBricks = bricks.filter(b => b.alive).length;
-      if (remainingBricks === 0) {
-        showStageResult(chapterIdx === CHAPTERS.length - 1);
-      }
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, W, H);
-
-      const total = bricks.length || 1;
-      const alive = bricks.filter(b => b.alive).length;
-      const revealRatio = 1 - alive / total;
-
-      if (bgLoaded) {
-        ctx.save();
-        ctx.globalAlpha = 0.25 + revealRatio * 0.55;
-        const scale = Math.max(W / bgImg.width, H / bgImg.height);
-        const dw = bgImg.width * scale;
-        const dh = bgImg.height * scale;
-        ctx.drawImage(bgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
-        ctx.restore();
-      }
-
-      for (const b of bricks) {
-        if (!b.alive) continue;
-        ctx.fillStyle = `hsla(${b.hue}, 82%, 60%, 0.88)`;
-        ctx.beginPath();
-        ctx.roundRect(b.x, b.y, b.w, b.h, 5);
-        ctx.fill();
-      }
-
-      for (const it of items) {
-        ctx.fillStyle = it.type === "wide" ? "#5ce1e6" : it.type === "life" ? "#ff6b9d" : "#ffd166";
-        ctx.beginPath();
-        ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#0b0d17";
-        ctx.font = "bold 13px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(it.type === "wide" ? "W" : it.type === "life" ? "♥" : "+", it.x, it.y + 0.5);
-      }
-
-      const grad = ctx.createLinearGradient(paddle.x, 0, paddle.x + paddle.width, 0);
-      grad.addColorStop(0, "#7be0ff");
-      grad.addColorStop(0.5, "#ffffff");
-      grad.addColorStop(1, "#e28bff");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.roundRect(paddle.x, paddle.y, paddle.width, paddle.height, 8);
-      ctx.fill();
-
-      ctx.fillStyle = "#fff59d";
-      ctx.beginPath();
-      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    function loop() {
-      update();
-      draw();
-      requestAnimationFrame(loop);
-    }
-
-    setupChapter(0, false);
-    overlayTitle.textContent = "PRISM BREAK";
-    overlayText.innerHTML = "全5章の魔法少女ブロック崩しゲーム。<br />PC：マウス / ←→キー（Spaceで発射）<br />スマホ：画面を左右にフリック・ドラッグ（タップで発射）";
-    overlay.classList.remove("hidden");
-    loop();
-  </script>
+<main class="wrap">
+<header><div class="brand">PRISM BREAK</div><span class="version">v2.0</span></header>
+<div class="hud">
+<div class="stat"><span>CHAPTER</span><strong id="chapterLabel">1 / 5</strong></div>
+<div class="stat"><span>SCORE</span><strong id="scoreLabel">0</strong></div>
+<div class="stat"><span>LIFE</span><strong id="lifeLabel">♥♥♥</strong></div>
+<div class="stat"><span>BREAK</span><strong id="breakLabel">0%</strong></div>
+<div id="progressBar"><div id="progressFill"></div></div>
+</div>
+<div class="controls"><div class="nav"><button id="prevBtn">◀ 前章</button><button id="nextBtn">次章 ▶</button><button id="restartBtn">リトライ</button></div><div class="settings"><button id="soundBtn" aria-pressed="true">音 ON</button><button id="pauseBtn">一時停止</button></div></div>
+<div class="stage-box" id="stageBox">
+<canvas id="gameCanvas" aria-label="ブロック崩しのプレイ画面"></canvas>
+<div class="overlay" id="overlay">
+<h1 id="overlayTitle">PRISM BREAK</h1><p id="overlayText"></p>
+<img id="overlayImage" class="preview" alt="解放済みイラスト" hidden>
+<div class="actions"><button class="primary" id="startBtn">スタート</button><a class="btn" id="downloadBtn" download hidden>画像を保存</a><button id="newBtn" hidden>第1章から</button></div>
+</div>
+</div>
+<div class="powers" id="powers" aria-label="有効なアイテム">パワーアップなし</div>
+<p id="status" role="status"></p>
+<p class="hint" id="hint">スマホ：画面内のどこでも左右にドラッグ・フリック／タップで発射　PC：マウス・←→／Space</p>
+<p class="legend">M 分裂　P 貫通　F 加速　S 減速　L レーザー　W 拡大　♥ 残機　+ 得点</p>
+</main>
+<script>
+"use strict";
+const CHAPTERS = [
+  { title:"第1章：黎明のプリズム",image:"./ComfyUI_00021_.jpeg",speed:5.2,map:["00111100","01111110","11111111","11111111","01111110"] },
+  { title:"第2章：聖域のルミナス",image:"./ComfyUI_00008_.jpeg",speed:5.8,map:["1111111111","1200220021","1211111121","1211111121","1222222221"] },
+  { title:"第3章：星屑のミラージュ",image:"./ComfyUI_00006_.jpeg",speed:6.3,map:["1100110011","2200220022","0011001100","0012002100","1100110011","2200220022"] },
+  { title:"第4章：蒼穹のヴァルキリー",image:"./ComfyUI_00005_.jpeg",speed:6.8,map:["1100000011","2110000112","2211001122","1222332221","0112332110","0011221100","0001221000"] },
+  { title:"第5章：終焉のプリズムブレイク",image:"./ComfyUI_00004_.jpeg",speed:7.4,map:["2222222222","2111111112","2133333312","2132222312","2132222312","2133333312","2111111112","2222222222"] }
+];
+const $=id=>document.getElementById(id), canvas=$("gameCanvas"),ctx=canvas.getContext("2d");
+if(!ctx.roundRect)ctx.roundRect=function(x,y,w,h,r){const a=Math.min(r,w/2,h/2);this.moveTo(x+a,y);this.arcTo(x+w,y,x+w,y+h,a);this.arcTo(x+w,y+h,x,y+h,a);this.arcTo(x,y+h,x,y,a);this.arcTo(x,y,x+w,y,a);this.closePath();return this};
+const mobile=matchMedia("(pointer:coarse)").matches || innerWidth<560;
+const W=800,H=mobile && innerHeight>innerWidth?920:600, STEP=1/120;
+const BASE=mobile?166:132, R=mobile?11:9;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), rnd=(a,b)=>a+Math.random()*(b-a);
+const ITEM={
+ multi:{label:"分裂",symbol:"M",color:"#80a5ff",weight:19},
+ pierce:{label:"貫通",symbol:"P",color:"#ffad59",weight:15,duration:8},
+ fast:{label:"加速",symbol:"F",color:"#ff707b",weight:7,duration:8},
+ slow:{label:"減速",symbol:"S",color:"#78e5a5",weight:13,duration:12},
+ laser:{label:"レーザー",symbol:"L",color:"#dba0ff",weight:17,duration:10},
+ wide:{label:"拡大",symbol:"W",color:"#77e6ef",weight:13,duration:12},
+ life:{label:"残機",symbol:"♥",color:"#ff8eb1",weight:7},
+ score:{label:"得点",symbol:"+",color:"#ffe38d",weight:9}
+};
+const KEY="prism-break-v2-progress";
+let saveOK=true,save={best:0,cleared:[],chapter:0,checkpointScore:0,checkpointLives:3,sound:true};
+try{
+ const raw=JSON.parse(localStorage.getItem(KEY)||"null");
+ if(raw&&typeof raw==="object"){
+  const int=(v,min,max,def)=>Number.isInteger(v)&&v>=min&&v<=max?v:def;
+  save={best:int(raw.best,0,1e9,0),cleared:Array.isArray(raw.cleared)?[...new Set(raw.cleared.filter(v=>Number.isInteger(v)&&v>=0&&v<5))]:[],chapter:int(raw.chapter,0,4,0),checkpointScore:int(raw.checkpointScore,0,1e9,0),checkpointLives:int(raw.checkpointLives,1,5,3),sound:raw.sound!==false};
+ }
+}catch(e){saveOK=false}
+let chapter=save.chapter,score=save.checkpointScore,lives=save.checkpointLives,state="title";
+let chapterScore=score,chapterLives=lives,bg=null,bgLoaded=false,imageError=false;
+let balls=[],bricks=[],items=[],shots=[],particles=[],effects={},combo=0,bestCombo=0,broken=0,dropMiss=0,shotClock=0,idleTime=0,flash=0,notice="",noticeTime=0,t=0;
+let keys={left:false,right:false},pointer=null,muted=!save.sound,audio=null,lastSound=0,acc=0,lastFrame=0;
+const paddle={x:(W-BASE)/2,y:H-48,w:BASE,h:18};
+function persist(){
+ save.best=Math.max(save.best,score);
+ save.sound=!muted;
+ try{localStorage.setItem(KEY,JSON.stringify(save));saveOK=true}catch(e){saveOK=false}
+ showStatus();
+}
+function showStatus(){
+ $("status").textContent=[imageError?"画像が見つかりません（同じフォルダに元のJPEGを配置してください）":"",!saveOK?"端末に進行状況を保存できません":""] .filter(Boolean).join(" / ");
+}
+function checkpoint(){save.chapter=chapter;save.checkpointScore=chapterScore;save.checkpointLives=chapterLives;persist()}
+function unlockAudio(){
+ if(muted)return;
+ try{audio ||= new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume().catch(()=>{})}catch(e){}
+}
+function sound(kind){
+ if(muted||!audio||audio.state!=="running")return;
+ const now=audio.currentTime;
+ if(kind==="hit"&&now-lastSound<.035)return;
+ lastSound=now;
+ const seq={hit:[[270,.055]],paddle:[[440,.065]],break:[[650,.055],[880,.07]],item:[[660,.09],[880,.09],[1175,.12]],lose:[[350,.1],[170,.2]],clear:[[523,.11],[659,.11],[784,.11],[1047,.22]]}[kind]||[];
+ let start=now;
+ for(const [freq,dur] of seq){const o=audio.createOscillator(),g=audio.createGain();o.type=kind==="hit"?"triangle":"sine";o.frequency.value=freq;g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(.055,start+.009);g.gain.exponentialRampToValueAtTime(.0001,start+dur);o.connect(g);g.connect(audio.destination);o.start(start);o.stop(start+dur+.01);start+=dur*.8}
+}
+function layout(){
+ const wrap=document.querySelector(".wrap"),box=$("stageBox");
+ const available=Math.max(160,innerHeight-Array.from(wrap.children).filter(x=>x!==box).reduce((a,x)=>a+x.getBoundingClientRect().height,0)-60);
+ const width=Math.min(wrap.clientWidth,available*W/H);
+ box.style.width=width+"px";box.style.height=width*H/W+"px";
+ const dpr=Math.min(devicePixelRatio||1,2),pw=Math.max(1,Math.round(width*dpr)),ph=Math.max(1,Math.round(width*H/W*dpr));
+ if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}
+}
+window.addEventListener("resize",layout);
+function hud(){
+ $("chapterLabel").textContent=(chapter+1)+" / 5";
+ $("scoreLabel").textContent=score.toLocaleString("ja-JP");
+ $("lifeLabel").textContent="♥".repeat(Math.max(0,lives))||"—";
+ const p=Math.round(broken/(bricks.length||1)*100);
+ $("breakLabel").textContent=p+"%";$("progressFill").style.width=p+"%";
+ $("prevBtn").disabled=chapter===0;$("nextBtn").disabled=chapter===4;
+ $("pauseBtn").disabled=state!=="playing"&&state!=="paused";
+ $("pauseBtn").textContent=state==="paused"?"再開":"一時停止";
+ $("soundBtn").textContent="音 "+(muted?"OFF":"ON");$("soundBtn").setAttribute("aria-pressed",String(!muted));
+}
+function powerHud(){
+ const values=Object.entries(effects).filter(([,v])=>v>0).map(([k,v])=>({key:k,text:ITEM[k].symbol+" "+ITEM[k].label+" "+Math.ceil(v)+"s",color:ITEM[k].color}));
+ if(balls.length>1)values.unshift({key:"multi",text:"M ×"+balls.length,color:ITEM.multi.color});
+ const sig=values.map(v=>v.text).join("|");
+ if($("powers").dataset.sig===sig)return;
+ $("powers").dataset.sig=sig;$("powers").replaceChildren();
+ if(!values.length){$("powers").textContent="パワーアップなし";return}
+ for(const v of values){const s=document.createElement("span");s.className="power";s.style.color=v.color;s.textContent=v.text;$("powers").append(s)}
+}
+function setNotice(text,sec=1.5){notice=text;noticeTime=sec}
+function loadImage(){
+ bgLoaded=false;imageError=false;showStatus();const img=new Image();bg=img;
+ img.onload=()=>{if(bg===img){bgLoaded=true;imageError=false;showStatus();if(state==="stageClear"||state==="allClear"||(state==="title"&&save.cleared.includes(chapter)))showDownload()}};
+ img.onerror=()=>{if(bg===img){bgLoaded=false;imageError=true;showStatus();$("overlayImage").hidden=true;$("downloadBtn").hidden=true}};
+ img.src=CHAPTERS[chapter].image;
+}
+function showDownload(){
+ const img=$("overlayImage"),a=$("downloadBtn");img.hidden=!bgLoaded;a.hidden=!bgLoaded;
+ if(bgLoaded){img.src=CHAPTERS[chapter].image;a.href=CHAPTERS[chapter].image;a.download="prism_break_ch"+(chapter+1)+".jpeg"}
+}
+function overlay(title,description,button,{download=false,newGame=false}={}){
+ $("overlayTitle").textContent=title;$("overlayText").textContent=description;
+ $("startBtn").textContent=button;$("overlay").hidden=false;
+ $("overlayImage").hidden=true;$("downloadBtn").hidden=true;$("newBtn").hidden=!newGame;
+ if(download)showDownload();hud();
+}
+function clearInput(){keys.left=keys.right=false;pointer=null}
+function baseSpeed(){return CHAPTERS[chapter].speed*60*(mobile?0.84:1)*(H>600?1.13:1)}
+function speed(){return baseSpeed()*(effects.fast>0?1.3:effects.slow>0?.75:1)}
+function setVelocity(b,angle){b.vx=Math.cos(angle)*speed();b.vy=Math.sin(angle)*speed()}
+function rescaleBalls(){for(const b of balls){if(!b.launched)continue;const m=Math.hypot(b.vx,b.vy)||1;b.vx*=speed()/m;b.vy*=speed()/m}}
+function movePaddle(cx){paddle.x=clamp(cx-paddle.w/2,0,W-paddle.w);for(const b of balls)if(!b.launched){b.x=paddle.x+paddle.w/2;b.y=paddle.y-R-2}}
+function resizePaddle(w){const cx=paddle.x+paddle.w/2;paddle.w=w;movePaddle(cx)}
+function newBall(){return {x:paddle.x+paddle.w/2,y:paddle.y-R-2,r:R,vx:0,vy:0,launched:false,contacts:new Set(),trail:[]}}
+function resetBall(){balls=[newBall()];combo=0;powerHud()}
+function launch(){
+ if(state!=="playing")return;
+ for(const b of balls)if(!b.launched){b.launched=true;setVelocity(b,-Math.PI/2+(Math.random()<.5?-1:1)*rnd(.22,.48));sound("paddle")}
+}
+function makeBricks(){
+ const m=CHAPTERS[chapter].map,cols=m[0].length,pad=6,left=28,bw=(W-left*2-(cols-1)*pad)/cols,bh=H>600?34:24,top=H>600?70:48;
+ bricks=[];
+ for(let row=0;row<m.length;row++)for(let col=0;col<cols;col++){
+  const hp=Number(m[row][col]);if(!hp)continue;
+  bricks.push({id:bricks.length,x:left+col*(bw+pad),y:top+row*(bh+pad),w:bw,h:bh,hp,maxHP:hp,hue:(row*39+col*9+chapter*23)%360,hit:0});
+ }
+}
+function setup(idx,newScore=score,newLives=lives){
+ chapter=clamp(idx,0,4);score=newScore;lives=newLives;chapterScore=score;chapterLives=lives;state="title";
+ clearInput();effects={};items=[];shots=[];particles=[];combo=bestCombo=broken=dropMiss=0;shotClock=idleTime=flash=noticeTime=0;
+ paddle.w=BASE;paddle.x=(W-BASE)/2;makeBricks();resetBall();loadImage();checkpoint();hud();
+ const cleared=save.cleared.includes(chapter);
+ overlay(CHAPTERS[chapter].title,"スマホ：どこでも左右に指をスライド・フリック／タップで発射\nPC：マウス・←→／Spaceで発射\nクリア済み "+save.cleared.length+" / 5 ・ 最高得点 "+save.best.toLocaleString("ja-JP"),"スタート",{download:cleared,newGame:chapter!==0||score!==0});
+}
+function startPlay(){state="playing";clearInput();$("overlay").hidden=true;hud();unlockAudio();setNotice("タップ / Space で発射",2)}
+function pause(){
+ if(state!=="playing")return;
+ state="paused";clearInput();overlay("PAUSE","進行中のアイテムとボールは停止しています。","再開");persist();
+}
+function resume(){state="playing";clearInput();$("overlay").hidden=true;hud();unlockAudio()}
+function clearStage(){
+ state=chapter===4&&save.cleared.filter(c=>c!==chapter).length===4?"allClear":"stageClear";
+ if(!save.cleared.includes(chapter))save.cleared.push(chapter);
+ if(chapter<4){save.chapter=chapter+1;save.checkpointScore=score;save.checkpointLives=lives}
+ else{save.chapter=chapter;save.checkpointScore=chapterScore;save.checkpointLives=chapterLives}
+ persist();sound("clear");clearInput();
+ const all=state==="allClear", last=chapter===4;
+ overlay(all?"ALL CHAPTERS CLEAR!":"STAGE CLEAR!",CHAPTERS[chapter].title+"\nスコア "+score.toLocaleString("ja-JP")+"　最大コンボ "+bestCombo+"\n解放済み "+save.cleared.length+" / 5",last?"第1章へ":"次の章へ",{download:true,newGame:!last});
+}
+function loseLife(){
+ lives--;combo=0;effects={};items=[];shots=[];resizePaddle(BASE);sound("lose");hud();persist();
+ if(lives<=0){state="gameOver";clearInput();overlay("GAME OVER","スコア "+score.toLocaleString("ja-JP")+"\n現在の章の最初から再挑戦できます。","この章をリトライ",{newGame:chapter!==0})}
+ else{resetBall();setNotice("タップ / Space で再発射",2.5)}
+}
+function spawnItem(b){
+ dropMiss++;
+ if(Math.random()>.28&&dropMiss<5)return;
+ dropMiss=0;let q=Math.random()*100,k="multi";
+ for(const [name,v] of Object.entries(ITEM)){q-=v.weight;if(q<=0){k=name;break}}
+ items.push({x:b.x+b.w/2,y:b.y+b.h/2,vy:mobile?170:155,r:mobile?17:15,type:k});
+}
+function applyItem(type){
+ const it=ITEM[type];
+ if(type==="multi"){
+  const source=balls.find(b=>b.launched)||balls[0];
+  if(source){if(!source.launched)launch();const ang=Math.atan2(source.vy,source.vx);for(const off of [-.48,.48]){if(balls.length>=6)break;const b={...source,contacts:new Set(source.contacts),trail:[]};setVelocity(b,ang+off);if(Math.abs(b.vy)<speed()*.25){b.vy=(b.vy<0?-1:1)*speed()*.25;const norm=Math.hypot(b.vx,b.vy);b.vx*=speed()/norm;b.vy*=speed()/norm}balls.push(b)}}
+ }else if(type==="life"){if(lives<5)lives++;else score+=300}
+ else if(type==="score")score+=300;
+ else{
+  effects[type]=it.duration;
+  if(type==="wide")resizePaddle(BASE*1.48);
+  if(type==="fast"||type==="slow"){delete effects[type==="fast"?"slow":"fast"];rescaleBalls()}
+  if(type==="laser")shotClock=0;
+ }
+ setNotice(it.label.toUpperCase()+" GET!",1.1);sound("item");hud();powerHud();persist();
+}
+function burst(x,y,color,num=8){
+ for(let i=0;i<num&&particles.length<170;i++)particles.push({x,y,vx:rnd(-125,125),vy:rnd(-150,75),life:rnd(.2,.55),max:.55,color});
+}
+function hitBrick(b,pierce=false){
+ if(!b.hp)return;
+ b.hp=pierce?0:b.hp-1;b.hit=.12;
+ if(b.hp>0){score+=20;sound("hit");burst(b.x+b.w/2,b.y+b.h/2,"#e4eaff",3);hud();return}
+ broken++;combo++;bestCombo=Math.max(bestCombo,combo);idleTime=0;
+ score+=100*Math.min(5,1+Math.floor((combo-1)/3));spawnItem(b);sound("break");burst(b.x+b.w/2,b.y+b.h/2,"hsl("+b.hue+" 85% 68%)");
+ if(combo>=3)setNotice(combo+" COMBO!",.85);
+ hud();
+}
+function overlaps(b,br){
+ const cx=clamp(b.x,br.x,br.x+br.w),cy=clamp(b.y,br.y,br.y+br.h);
+ return (b.x-cx)**2+(b.y-cy)**2<=b.r**2;
+}
+// Resolve a circle against a rectangle with a contact normal; each physics movement is subdivided.
+function reflect(b,br){
+ const cx=clamp(b.x,br.x,br.x+br.w),cy=clamp(b.y,br.y,br.y+br.h);
+ let dx=b.x-cx,dy=b.y-cy,d=Math.hypot(dx,dy),nx,ny,penetration;
+ if(d>1e-6){nx=dx/d;ny=dy/d;penetration=b.r-d}
+ else{
+  const sides=[[b.x-br.x,-1,0],[br.x+br.w-b.x,1,0],[b.y-br.y,0,-1],[br.y+br.h-b.y,0,1]].sort((a,z)=>a[0]-z[0]);
+  nx=sides[0][1];ny=sides[0][2];penetration=b.r+sides[0][0];
+ }
+ b.x+=nx*(penetration+.08);b.y+=ny*(penetration+.08);
+ const dot=b.vx*nx+b.vy*ny;
+ if(dot<0){b.vx-=2*dot*nx;b.vy-=2*dot*ny}
+}
+function enforceVertical(b){
+ const s=speed(),min=s*.22;
+ if(Math.abs(b.vy)<min){b.vy=(b.vy<0?-1:1)*min;b.vx=(b.vx<0?-1:1)*Math.sqrt(s*s-min*min)}
+}
+function moveBall(b,dt){
+ if(!b.launched)return;
+ const n=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vy)*dt/(b.r*.35))),d=dt/n;
+ for(let j=0;j<n;j++){
+  const oldY=b.y;b.x+=b.vx*d;b.y+=b.vy*d;
+  if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)}
+  if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx)}
+  if(b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy)}
+  if(b.vy>0 && oldY+b.r<=paddle.y+.1 && b.y+b.r>=paddle.y && b.x+b.r>=paddle.x && b.x-b.r<=paddle.x+paddle.w){
+   const offset=clamp((b.x-(paddle.x+paddle.w/2))/(paddle.w/2),-1,1);
+   let a=offset*1.14;if(Math.abs(a)<.11)a=(b.vx<0?-1:1)*.11;
+   setVelocity(b,-Math.PI/2+a);b.y=paddle.y-b.r-.1;combo=0;sound("paddle");
+  }
+  for(const br of bricks){
+   if(!br.hp||!overlaps(b,br)){b.contacts.delete(br.id);continue}
+   if(effects.pierce>0){if(!b.contacts.has(br.id)){b.contacts.add(br.id);hitBrick(br,true)}continue}
+   if(b.contacts.has(br.id))continue;
+   b.contacts.add(br.id);reflect(b,br);enforceVertical(b);hitBrick(br);break;
+  }
+ }
+}
+function fire(){
+ const y=paddle.y-5;for(const x of [paddle.x+12,paddle.x+paddle.w-12])shots.push({x,y,vy:720});
+}
+function update(dt){
+ if(state!=="playing")return;
+ for(const br of bricks)br.hit=Math.max(0,br.hit-dt);
+ t+=dt;noticeTime=Math.max(0,noticeTime-dt);flash=Math.max(0,flash-dt);
+ const dir=Number(keys.right)-Number(keys.left);if(dir)movePaddle(paddle.x+paddle.w/2+dir*670*dt);
+ for(const k of Object.keys(effects)){effects[k]-=dt;if(effects[k]<=0){delete effects[k];if(k==="wide")resizePaddle(BASE);if(k==="fast"||k==="slow")rescaleBalls()}}
+ for(let i=items.length-1;i>=0;i--){const it=items[i];it.y+=it.vy*dt;
+  if(it.y+it.r>=paddle.y&&it.y-it.r<=paddle.y+paddle.h&&it.x+it.r>=paddle.x&&it.x-it.r<=paddle.x+paddle.w){items.splice(i,1);applyItem(it.type)}
+  else if(it.y-it.r>H)items.splice(i,1);
+ }
+ if(effects.laser>0&&balls.some(b=>b.launched)){shotClock-=dt;if(shotClock<=0){fire();shotClock+=.30}}
+ for(let i=shots.length-1;i>=0;i--){const s=shots[i],old=s.y;s.y-=s.vy*dt;
+  const target=bricks.filter(b=>b.hp&&s.x>=b.x-3&&s.x<=b.x+b.w+3&&s.y<=b.y+b.h&&old>=b.y).sort((a,b)=>b.y-a.y)[0];
+  if(target){hitBrick(target);shots.splice(i,1)}else if(s.y<0)shots.splice(i,1)
+ }
+ for(const b of balls)moveBall(b,dt);
+ balls=balls.filter(b=>b.y-b.r<=H);
+ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=220*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1)}
+ if(broken===bricks.length){clearStage();return}
+ if(!balls.length){loseLife();return}
+ if(balls.some(b=>b.launched)){
+  idleTime+=dt;
+  if(bricks.length-broken<=3&&idleTime>25){effects.laser=Math.max(effects.laser||0,8);shotClock=0;idleTime=0;setNotice("ラストブロック応援：レーザー!",2.2)}
+ }
+ powerHud();
+}
+function draw(){
+ ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+ ctx.fillStyle="#101529";ctx.fillRect(0,0,W,H);
+ if(bgLoaded){const reveal=broken/(bricks.length||1),scale=Math.max(W/bg.naturalWidth,H/bg.naturalHeight),dw=bg.naturalWidth*scale,dh=bg.naturalHeight*scale;ctx.globalAlpha=.25+.67*reveal;ctx.drawImage(bg,(W-dw)/2,(H-dh)/2,dw,dh);ctx.globalAlpha=1}
+ for(const br of bricks){
+  if(!br.hp)continue;
+  ctx.fillStyle=br.hit>0?"#eef4ff":br.hp>=3?"#e5b75c":br.hp===2?"#9aaacb":"hsl("+br.hue+" 74% 57%)";
+  ctx.beginPath();ctx.roundRect(br.x,br.y,br.w,br.h,5);ctx.fill();
+  if(br.maxHP>1){ctx.strokeStyle=br.hp===1?"#fff8":"#ffffffbf";ctx.lineWidth=br.hp===1?1.3:2.4;ctx.stroke();for(let i=0;i<br.hp;i++){ctx.fillStyle="#172139";ctx.beginPath();ctx.arc(br.x+br.w/2+(i-(br.hp-1)/2)*10,br.y+br.h/2,3,0,Math.PI*2);ctx.fill()}}
+ }
+ for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,4,4)}ctx.globalAlpha=1;
+ for(const it of items){const info=ITEM[it.type];ctx.shadowColor=info.color;ctx.shadowBlur=8;ctx.fillStyle=info.color;ctx.beginPath();ctx.arc(it.x,it.y,it.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#0d1223";ctx.font="bold "+(mobile?19:17)+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(info.symbol,it.x,it.y)}
+ for(const s of shots){ctx.strokeStyle="#e2a3ff";ctx.lineWidth=6;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x,s.y+18);ctx.stroke();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke()}
+ const g=ctx.createLinearGradient(paddle.x,0,paddle.x+paddle.w,0);g.addColorStop(0,"#69dcff");g.addColorStop(.5,"#fff");g.addColorStop(1,"#ca83ff");ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(paddle.x,paddle.y,paddle.w,paddle.h,9);ctx.fill();
+ if(effects.laser>0){ctx.fillStyle="#e1a6ff";ctx.fillRect(paddle.x+7,paddle.y-9,10,12);ctx.fillRect(paddle.x+paddle.w-17,paddle.y-9,10,12)}
+ for(const b of balls){const fireball=effects.pierce>0;ctx.strokeStyle=fireball?"#ff9f59":"#ffefab";ctx.globalAlpha=.35;ctx.lineWidth=b.r*1.5;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(b.x-b.vx*.038,b.y-b.vy*.038);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=fireball?"#ffb76d":"#fff4b2";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=fireball?18:7;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ ctx.textAlign="center";ctx.textBaseline="middle";
+ if(state==="playing"&&balls.every(b=>!b.launched)){ctx.fillStyle="#11182cdd";ctx.fillRect(W/2-182,paddle.y-83,364,38);ctx.fillStyle="#e7efff";ctx.font="bold 22px system-ui";ctx.fillText("タップ / Space で発射",W/2,paddle.y-64)}
+ else if(state==="playing"&&noticeTime>0){ctx.font="bold 27px system-ui";ctx.strokeStyle="#11182c";ctx.lineWidth=6;ctx.strokeText(notice,W/2,H*.60);ctx.fillStyle="#fff0a8";ctx.fillText(notice,W/2,H*.60)}
+}
+function frame(now){
+ if(!lastFrame)lastFrame=now;const dt=Math.min(.10,(now-lastFrame)/1000);lastFrame=now;
+ if(state==="playing"){acc+=dt;while(acc+1e-9>=STEP){update(STEP);acc=Math.max(0,acc-STEP);if(state!=="playing"){acc=0;break}}}else acc=0;
+ draw();requestAnimationFrame(frame)
+}
+function localX(x){const rect=canvas.getBoundingClientRect();return (x-rect.left)*W/rect.width}
+canvas.addEventListener("pointerdown",e=>{
+ if(state!=="playing"||pointer||!e.isPrimary)return;
+ if(e.pointerType==="mouse"&&e.button!==0)return;
+ unlockAudio();e.preventDefault();
+ if(e.pointerType==="mouse"){movePaddle(localX(e.clientX));launch();return}
+ pointer={id:e.pointerId,last:e.clientX,startX:e.clientX,startY:e.clientY,moved:false};
+ try{canvas.setPointerCapture(e.pointerId)}catch(e){}
+});
+canvas.addEventListener("pointermove",e=>{
+ if(state!=="playing")return;
+ if(e.pointerType==="mouse"){movePaddle(localX(e.clientX));return}
+ if(!pointer||pointer.id!==e.pointerId)return;
+ const rect=canvas.getBoundingClientRect(),delta=(e.clientX-pointer.last)*W/rect.width;
+ if(Math.hypot(e.clientX-pointer.startX,e.clientY-pointer.startY)>7)pointer.moved=true;
+ movePaddle(paddle.x+paddle.w/2+delta*1.35);pointer.last=e.clientX;
+});
+function endPointer(e,tap){
+ if(!pointer||e.pointerId!==pointer.id)return;
+ const wasTap=!pointer.moved&&Math.hypot(e.clientX-pointer.startX,e.clientY-pointer.startY)<=7;
+ pointer=null;if(tap&&wasTap)launch();
+}
+canvas.addEventListener("pointerup",e=>endPointer(e,true));canvas.addEventListener("pointercancel",e=>endPointer(e,false));canvas.addEventListener("lostpointercapture",()=>{pointer=null});
+window.addEventListener("keydown",e=>{
+ if(e.target instanceof HTMLButtonElement||e.target instanceof HTMLAnchorElement){if(e.code==="Space"||e.code==="Enter")return}
+ if(e.code==="Escape"||e.code==="KeyP"){if(!e.repeat){if(state==="playing")pause();else if(state==="paused")resume()}return}
+ if(state!=="playing")return;
+ if(["ArrowLeft","ArrowRight","KeyA","KeyD","Space"].includes(e.code))e.preventDefault();
+ if(e.code==="ArrowLeft"||e.code==="KeyA")keys.left=true;
+ if(e.code==="ArrowRight"||e.code==="KeyD")keys.right=true;
+ if(e.code==="Space"){unlockAudio();launch()}
+});
+window.addEventListener("keyup",e=>{if(e.code==="ArrowLeft"||e.code==="KeyA")keys.left=false;if(e.code==="ArrowRight"||e.code==="KeyD")keys.right=false});
+window.addEventListener("blur",()=>{if(state==="playing")pause();else clearInput()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="playing")pause()});
+$("startBtn").onclick=()=>{
+ unlockAudio();$("startBtn").blur();
+ if(state==="paused"){resume();return}
+ if(state==="gameOver")setup(chapter,chapterScore,chapterLives);
+ else if(state==="stageClear"||state==="allClear"){if(chapter<4)setup(chapter+1,score,lives);else setup(0,0,3)}
+ startPlay();
+};
+$("newBtn").onclick=()=>setup(0,0,3);
+$("prevBtn").onclick=()=>{if(chapter>0)setup(chapter-1,0,3)};
+$("nextBtn").onclick=()=>{if(chapter<4)setup(chapter+1,0,3)};
+$("restartBtn").onclick=()=>setup(chapter,chapterScore,chapterLives);
+$("pauseBtn").onclick=()=>{if(state==="paused")resume();else pause();$("pauseBtn").blur()};
+$("soundBtn").onclick=()=>{muted=!muted;unlockAudio();persist();hud();$("soundBtn").blur()};
+setup(chapter,score,lives);
+layout();requestAnimationFrame(frame);
+</script>
 </body>
 </html>
